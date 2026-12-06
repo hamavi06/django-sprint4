@@ -75,7 +75,10 @@ def profile(request, username):
 
 @login_required
 def edit_profile(request):
-    form = ProfileForm(request.POST or None, instance=request.user)
+    form = ProfileForm(
+        request.POST if request.method == 'POST' else None,
+        instance=request.user
+    )
     if form.is_valid():
         form.save()
         return redirect('blog:profile', username=request.user.username)
@@ -84,7 +87,10 @@ def edit_profile(request):
 
 @login_required
 def create_post(request):
-    form = PostForm(request.POST or None, request.FILES or None)
+    form = PostForm(
+        request.POST if request.method == 'POST' else None,
+        request.FILES or None
+    )
     if form.is_valid():
         post = form.save(commit=False)
         post.author = request.user
@@ -100,7 +106,11 @@ def edit_post(request, post_id):
     if post.author != request.user:
         return redirect('blog:post_detail', post_id=post_id)
 
-    form = PostForm(request.POST or None, request.FILES or None, instance=post)
+    form = PostForm(
+        request.POST if request.method == 'POST' else None,
+        request.FILES or None,
+        instance=post
+    )
 
     if form.is_valid():
         form.save()
