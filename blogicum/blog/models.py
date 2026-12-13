@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -48,8 +49,14 @@ class Post(PublishedModel):
     text = models.TextField('Текст')
     pub_date = models.DateTimeField(
         'Дата и время публикации',
-        help_text=('Если установить дату и время в будущем — можно '
-                   'делать отложенные публикации.'))
+        default=timezone.now,  #по умолчанию время текущее 
+        help_text=('Если установить дату и время в будущем — '
+                   'можно делать отложенные публикации.'))
+    edited_at = models.DateTimeField(
+        'Дата и время редактирования',
+        null=True,
+        blank=True,
+    )
     author = models.ForeignKey(User,
                                on_delete=models.CASCADE,
                                verbose_name='Автор публикации',
@@ -68,6 +75,11 @@ class Post(PublishedModel):
     image = models.ImageField(verbose_name='Изображение',
                               upload_to='posts/',
                               blank=True)
+    is_draft = models.BooleanField(
+        'Черновик',
+        default=False,
+        help_text=(
+            'Отметьте, чтобы скрыть публикацию от других пользователей.'))
 
     class Meta:
         verbose_name = 'публикация'
@@ -85,6 +97,11 @@ class Comment(models.Model):
                              related_name='comments')
     author = models.ForeignKey(User, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField('Дата редактирования',
+                                     null=True,
+                                     blank=True)
+
+    is_published = models.BooleanField('Опубликовано', default=True)
 
     class Meta:
         verbose_name = 'комментарий'

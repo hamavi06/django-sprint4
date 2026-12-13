@@ -20,12 +20,20 @@
             {% elif not post.category.is_published %}
               <p class="text-danger">Выбранная категория снята с публикации админом</p>
             {% endif %}
+            {% if post.is_draft %}
+              <p class="text-warning">Черновик автора</p>
+            {% endif %}
             {{ post.pub_date|date:"d E Y, H:i" }} | {% if post.location and post.location.is_published %}{{ post.location.name }}{% else %}Планета Земля{% endif %}<br>
             От автора <a class="text-muted" href="{% url 'blog:profile' post.author.username %}">@{{ post.author.username }}</a> в
             категории {% include "includes/category_link.html" %}
           </small>
         </h6>
         <p class="card-text">{{ post.text|linebreaksbr }}</p>
+        {% if post.edited_at %}
+          <small class="text-muted d-block mb-2">
+            Публикация отредактирована {{ post.edited_at|date:"d E Y, H:i" }}
+          </small>
+        {% endif %}
         {% if user == post.author %}
           <div class="mb-2">
             <a class="btn btn-sm text-muted" href="{% url 'blog:edit_post' post.id %}" role="button">
@@ -34,6 +42,20 @@
             <a class="btn btn-sm text-muted" href="{% url 'blog:delete_post' post.id %}" role="button">
               Удалить публикацию
             </a>
+            {% if post.is_published %}
+              <form method="post"
+                    action="{% url 'blog:toggle_post_visibility' post.id %}"
+                    class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm text-muted">
+                  {% if post.is_draft %}
+                    Восстановить публикацию
+                  {% else %}
+                    Скрыть публикацию
+                  {% endif %}
+                </button>
+              </form>
+            {% endif %}
           </div>
         {% endif %}
         {% include "includes/comments.html" %}

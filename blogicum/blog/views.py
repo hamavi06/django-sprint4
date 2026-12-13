@@ -1,22 +1,33 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
-from .models import Post, Category, Comment
-from django.contrib.auth import get_user_model
-from django.core.paginator import Paginator
-from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+
 from .forms import ProfileForm, PostForm, CommentForm
-from django.db.models import Count
+from .models import Post, Category, Comment
 
 User = get_user_model()
 
 
 def get_published_posts():
     now = timezone.now()
+
     return Post.objects.filter(
         is_published=True,
-        pub_date__lte=now, category__is_published=True).select_related(
-            'category', 'author', 'location').annotate(
-                comment_count=Count('comments')).order_by('-pub_date')
+        is_draft=False,
+        pub_date__lte=now,
+        category__is_published=True
+    ).select_related(
+        'category', 'author', 'location'
+    ).annotate(
+        comment_count=Count(
+            'comments',
+            filter=Q(comments__is_published=True)
+        )
+    ).order_by('-pub_date')
 
 
 def get_visible_post(request, post_id):
@@ -45,7 +56,7 @@ def post_detail(request, post_id):
     context = {
         'post': post,
         'form': CommentForm(),
-        'comments': post.comments.all()
+        'comments': post.comments.filter(is_published=True)
     }
 
     return render(request, 'blog/detail.html', context)
@@ -63,13 +74,29 @@ def category_posts(request, category_slug):
 
 
 def profile(request, username):
-    profile_user = get_object_or_404(User, username=username)
+    profile_user = get_object_or_404(
+        User, username=username
+    )
+
     if request.user == profile_user:
-        posts = Post.objects.filter(author=profile_user).annotate(
-            comment_count=Count('comments')).order_by('-pub_date')
+        posts = Post.objects.filter(
+            author=profile_user
+        ).annotate(
+            comment_count=Count(
+                'comments',
+                filter=Q(comments__is_published=True)
+            )
+        ).order_by('-pub_date')
     else:
-        posts = get_published_posts().filter(author=profile_user)
-    context = {'profile': profile_user, 'page_obj': paginate(request, posts)}
+        posts = get_published_posts().filter(
+            author=profile_user
+        )
+
+    context = {
+        'profile': profile_user,
+        'page_obj': paginate(request, posts)
+    }
+
     return render(request, 'blog/profile.html', context)
 
 
@@ -113,7 +140,11 @@ def edit_post(request, post_id):
     )
 
     if form.is_valid():
-        form.save()
+        if form.has_changed():
+            post = form.save(commit=False)
+            post.edited_at = timezone.now()
+            post.save()
+
         return redirect('blog:post_detail', post_id=post_id)
 
     return render(request, 'blog/create.html', {'form': form})
@@ -146,7 +177,11 @@ def add_comment(request, post_id):
         comment.save()
         return redirect('blog:post_detail', post_id=post_id)
 
-    context = {'post': post, 'form': form, 'comments': post.comments.all()}
+    context = {
+        'post': post,
+        'form': form,
+        'comments': post.comments.filter(is_published=True)
+    }
     return render(request, 'blog/detail.html', context)
 
 
@@ -162,7 +197,11 @@ def edit_comment(request, post_id, comment_id):
                        instance=comment)
 
     if form.is_valid():
-        form.save()
+        if form.has_changed():
+            comment = form.save(commit=False)
+            comment.edited_at = timezone.now()
+            comment.save(update_fields=['text', 'edited_at'])
+
         return redirect('blog:post_detail', post_id=post_id)
 
     context = {'form': form, 'comment': comment}
@@ -182,3 +221,17 @@ def delete_comment(request, post_id, comment_id):
         return redirect('blog:post_detail', post_id=post_id)
 
     return render(request, 'blog/comment.html', {'comment': comment})
+
+
+@login_required
+@require_POST
+def toggle_post_visibility(request, post_id):
+    post = get_object_or_404(
+        Post, pk=post_id, author=request.user
+    )
+
+    if post.is_published:
+        post.is_draft = not post.is_draft
+        post.save(update_fields=['is_draft'])
+
+    return redirect('blog:post_detail', post_id=post_id)

@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import include, path, reverse_lazy
-from django.contrib.auth.forms import UserCreationForm
+from blog.forms import RegistrationForm
 from django.views.generic import CreateView
 from django.conf import settings
 from django.conf.urls.static import static
@@ -16,7 +16,7 @@ urlpatterns = [
     path(
         'auth/registration/',
         CreateView.as_view(
-            form_class=UserCreationForm,
+            form_class=RegistrationForm,
             template_name='registration/registration_form.html',
             success_url=reverse_lazy('blog:index'),
         ),

@@ -23,4 +23,9 @@ urlpatterns = [
     path('posts/<int:post_id>/delete_comment/<int:comment_id>/',
          views.delete_comment,
          name='delete_comment'),
+    path(
+        'posts/<int:post_id>/toggle/',
+        views.toggle_post_visibility,
+        name='toggle_post_visibility',
+    ),
 ]
