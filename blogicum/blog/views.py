@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -23,10 +23,7 @@ def get_published_posts():
     ).select_related(
         'category', 'author', 'location'
     ).annotate(
-        comment_count=Count(
-            'comments',
-            filter=Q(comments__is_published=True)
-        )
+        comment_count=Count('comments')
     ).order_by('-pub_date')
 
 
@@ -56,7 +53,7 @@ def post_detail(request, post_id):
     context = {
         'post': post,
         'form': CommentForm(),
-        'comments': post.comments.filter(is_published=True)
+        'comments': post.comments.all()
     }
 
     return render(request, 'blog/detail.html', context)
@@ -82,10 +79,7 @@ def profile(request, username):
         posts = Post.objects.filter(
             author=profile_user
         ).annotate(
-            comment_count=Count(
-                'comments',
-                filter=Q(comments__is_published=True)
-            )
+            comment_count=Count('comments')
         ).order_by('-pub_date')
     else:
         posts = get_published_posts().filter(
@@ -98,7 +92,6 @@ def profile(request, username):
     }
 
     return render(request, 'blog/profile.html', context)
-
 
 @login_required
 def edit_profile(request):
@@ -180,7 +173,7 @@ def add_comment(request, post_id):
     context = {
         'post': post,
         'form': form,
-        'comments': post.comments.filter(is_published=True)
+        'comments': post.comments.all()
     }
     return render(request, 'blog/detail.html', context)
 
@@ -193,15 +186,13 @@ def edit_comment(request, post_id, comment_id):
     if comment.author != request.user:
         return redirect('blog:post_detail', post_id=post_id)
 
-    form = CommentForm(request.POST if request.method == 'POST' else None,
-                       instance=comment)
+    form = CommentForm(
+        request.POST if request.method == 'POST' else None,
+        instance=comment
+    )
 
     if form.is_valid():
-        if form.has_changed():
-            comment = form.save(commit=False)
-            comment.edited_at = timezone.now()
-            comment.save(update_fields=['text', 'edited_at'])
-
+        form.save()
         return redirect('blog:post_detail', post_id=post_id)
 
     context = {'form': form, 'comment': comment}

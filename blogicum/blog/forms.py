@@ -39,32 +39,36 @@ class PostForm(forms.ModelForm):
         if not self.instance.pk:
             self.initial['pub_date'] = None
 
-    def clean_pub_date(self):
-        pub_date = self.cleaned_data['pub_date']
+        def clean_pub_date(self):
+            pub_date = self.cleaned_data['pub_date']
 
-        if not self.instance._state.adding:
-            old_date = self.instance.pub_date
+            if not self.instance._state.adding:
+                old_date = self.instance.pub_date
+
+                if pub_date is None:
+                    return old_date
+
+                if pub_date.replace(second=0, microsecond=0) == old_date.replace(
+                    second=0, microsecond=0
+                ):
+                    return old_date
+
+            now = timezone.now()
 
             if pub_date is None:
-                return old_date
+                return now
 
-            # Форма показывает дату с точностью до минуты.
-            if pub_date.replace(second=0, microsecond=0) == old_date.replace(
+            if pub_date.replace(second=0, microsecond=0) == now.replace(
                 second=0, microsecond=0
-            ):
-                return old_date
+            ) and pub_date <= now:
+                return now
 
-        now = timezone.now()
+            if pub_date < now:
+                raise forms.ValidationError(
+                    'Дата публикации не может быть в прошлом.'
+                )
 
-        if pub_date is None:
-            return now
-
-        if pub_date < now:
-            raise forms.ValidationError(
-                'Дата публикации не может быть в прошлом.'
-            )
-
-        return pub_date
+            return pub_date
 
 class CommentForm(forms.ModelForm):
 

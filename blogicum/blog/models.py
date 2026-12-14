@@ -92,21 +92,18 @@ class Post(PublishedModel):
 
 class Comment(models.Model):
     text = models.TextField('Текст комментария')
-    post = models.ForeignKey(Post,
-                             on_delete=models.CASCADE,
-                             related_name='comments')
+    post = models.ForeignKey(
+        Post,
+        on_delete=models.CASCADE,
+        related_name='comments'
+    )
     author = models.ForeignKey(User, on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
-    edited_at = models.DateTimeField('Дата редактирования',
-                                     null=True,
-                                     blank=True)
-
-    is_published = models.BooleanField('Опубликовано', default=True)
 
     class Meta:
         verbose_name = 'комментарий'
         verbose_name_plural = 'Комментарии'
-        ordering = ('created_at', )
+        ordering = ('created_at',)
 
     def __str__(self):
         return self.text

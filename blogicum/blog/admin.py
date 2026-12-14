@@ -91,23 +91,9 @@ class PostAdmin(admin.ModelAdmin):
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    list_display = ('id', 'text', 'author', 'post', 'created_at',
-                    'is_published')
-    list_editable = ('is_published', )
+    list_display = ('id', 'text', 'author', 'post', 'created_at')
     list_display_links = ('id', 'text')
     search_fields = ('text', 'author__username', 'post__title')
-    list_filter = ('created_at', 'is_published')
+    list_filter = ('created_at',)
     list_per_page = 10
-    ordering = ('-created_at', )
-
-    actions = ('hide_comments', 'publish_comments')
-
-    @admin.action(description='Скрыть выбранные комментарии',
-                  permissions=['change'])
-    def hide_comments(self, request, queryset):
-        queryset.update(is_published=False)
-
-    @admin.action(description='Восстановить выбранные комментарии',
-                  permissions=['change'])
-    def publish_comments(self, request, queryset):
-        queryset.update(is_published=True)
+    ordering = ('-created_at',)

@@ -19,11 +19,6 @@
       <small class="text-muted">{{ comment.created_at }}</small>
       <br>
       {{ comment.text|linebreaksbr }}
-      {% if comment.edited_at %}
-        <small class="text-muted d-block">
-          Комментарий отредактирован: {{ comment.edited_at }}
-        </small>
-      {% endif %}
     </div>
     {% if user == comment.author %}
       <a class="btn btn-sm text-muted" href="{% url 'blog:edit_comment' post.id comment.id %}" role="button">
