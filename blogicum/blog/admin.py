@@ -6,6 +6,7 @@ from django.utils import timezone
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ('id', 'title', 'slug', 'is_published')
+    list_editable = ('is_published', )
     list_display_links = ('id', 'title')
     list_filter = ('is_published', )
     search_fields = ('title', 'description')
@@ -27,6 +28,8 @@ class CategoryAdmin(admin.ModelAdmin):
 @admin.register(Location)
 class LocationAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'is_published')
+    list_editable = ('is_published', )
+    list_editable = ('is_published', )
     list_display_links = ('id', 'name')
     list_filter = ('is_published', )
     search_fields = ('name', )
@@ -53,10 +56,11 @@ class PostAdmin(admin.ModelAdmin):
         'author',
         'category',
         'pub_date',
-        'publication_status',
         'allowed_by_admin',
+        'is_published',
         'is_draft',
     )
+    list_editable = ('is_published', 'is_draft',)
     list_display_links = ('id', 'title')
     list_filter = ('is_published', 'is_draft', 'category')
     search_fields = ('title', 'text', 'author__username')
@@ -89,6 +93,7 @@ class PostAdmin(admin.ModelAdmin):
 class CommentAdmin(admin.ModelAdmin):
     list_display = ('id', 'text', 'author', 'post', 'created_at',
                     'is_published')
+    list_editable = ('is_published', )
     list_display_links = ('id', 'text')
     search_fields = ('text', 'author__username', 'post__title')
     list_filter = ('created_at', 'is_published')
