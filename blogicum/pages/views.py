@@ -1,6 +1,7 @@
 from django.views.generic import TemplateView
 from django.shortcuts import render
-
+from django.shortcuts import redirect
+from django.urls import reverse
 
 class AboutPage(TemplateView):
     template_name = 'pages/about.html'
@@ -11,8 +12,14 @@ class RulesPage(TemplateView):
 
 
 def csrf_failure(request, reason=''):
-    return render(request, 'pages/403csrf.html', status=403)
+    if request.method == 'POST':
+        if request.path_info == reverse('login'):
+            return redirect('login')
 
+        if request.path_info == reverse('admin:login'):
+            return redirect('admin:login')
+
+    return render(request, 'pages/403csrf.html', status=403)
 
 def page_not_found(request, exception):
     return render(request, 'pages/404.html', status=404)
