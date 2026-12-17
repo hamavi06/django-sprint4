@@ -16,7 +16,7 @@ class ProfileForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data['email']
-        
+
         if email and User.objects.filter(email__iexact=email).exclude(
                 pk=self.instance.pk).exists():
             raise forms.ValidationError(
@@ -39,36 +39,31 @@ class PostForm(forms.ModelForm):
         if not self.instance.pk:
             self.initial['pub_date'] = None
 
-        def clean_pub_date(self):
-            pub_date = self.cleaned_data['pub_date']
+    def clean_pub_date(self):
+        pub_date = self.cleaned_data['pub_date']
+        now = timezone.now()
 
-            if not self.instance._state.adding:
-                old_date = self.instance.pub_date
+        if self.instance.pk:
+            old_date = self.instance.pub_date
+            # Браузер может не передать секунды или микросекунды.
+            if pub_date in (
+                None,
+                old_date,
+                old_date.replace(microsecond=0),
+                old_date.replace(second=0, microsecond=0),
+            ):
+                return old_date
 
-                if pub_date is None:
-                    return old_date
+        if pub_date is None:
+            return now
 
-                if pub_date.replace(second=0, microsecond=0) == old_date.replace(
-                    second=0, microsecond=0
-                ):
-                    return old_date
+        if pub_date < now.replace(second=0, microsecond=0):
+            raise forms.ValidationError(
+                'Дата публикации не может быть в прошлом.'
+            )
 
-            now = timezone.now()
+        return max(pub_date, now)
 
-            if pub_date is None:
-                return now
-
-            if pub_date.replace(second=0, microsecond=0) == now.replace(
-                second=0, microsecond=0
-            ) and pub_date <= now:
-                return now
-
-            if pub_date < now:
-                raise forms.ValidationError(
-                    'Дата публикации не может быть в прошлом.'
-                )
-
-            return pub_date
 
 class CommentForm(forms.ModelForm):
 
